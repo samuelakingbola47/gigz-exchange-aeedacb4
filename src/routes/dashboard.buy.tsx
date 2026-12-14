@@ -15,7 +15,14 @@ import { useBuyRealNumber, useCancelOrder, useCountries, useLivePrice, useOrders
 import { countdown } from "@/lib/format";
 import { SmsSessionPanel } from "@/components/sms/SmsSessionPanel";
 
+// Lets the top-bar search open this page with a service or country already chosen.
+type BuySearch = { service?: string | undefined; country?: string | undefined };
+
 export const Route = createFileRoute("/dashboard/buy")({
+  validateSearch: (search: Record<string, unknown>): BuySearch => ({
+    service: typeof search['service'] === "string" ? (search['service'] as string) : undefined,
+    country: typeof search['country'] === "string" ? (search['country'] as string) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Buy Number — Gigz Exchange" },
@@ -35,8 +42,15 @@ function BuyNumber() {
   const buy = useBuyRealNumber();
   const cancel = useCancelOrder();
 
-  const [countryCode, setCountryCode] = useState<string | null>(null);
-  const [serviceCode, setServiceCode] = useState<string | null>(null);
+  const search = Route.useSearch();
+  const [countryCode, setCountryCode] = useState<string | null>(search.country ?? null);
+  const [serviceCode, setServiceCode] = useState<string | null>(search.service ?? null);
+
+  // A new search while already on this page should update the selection too.
+  useEffect(() => {
+    if (search.country) setCountryCode(search.country);
+    if (search.service) setServiceCode(search.service);
+  }, [search.country, search.service]);
   const [cq, setCq] = useState("");
   const [sq, setSq] = useState("");
   const [tick, setTick] = useState(0);
