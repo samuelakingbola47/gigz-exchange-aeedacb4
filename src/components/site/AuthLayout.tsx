@@ -1,8 +1,13 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ShieldCheck, Zap, Globe2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 
+/**
+ * Shared frame for sign up, verify email, forgot/reset password.
+ * Uses the same animated backdrop, logo placement and entrance animation as the login page,
+ * with a light card so the existing forms stay readable.
+ */
 export function AuthLayout({
   title,
   subtitle,
@@ -14,55 +19,77 @@ export function AuthLayout({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+    const onMove = (e: PointerEvent) => {
+      setTilt({
+        x: (e.clientX / window.innerWidth - 0.5) * 2,
+        y: (e.clientY / window.innerHeight - 0.5) * 2,
+      });
+    };
+    window.addEventListener("pointermove", onMove);
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
+
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="flex flex-col px-5 py-8 sm:px-10">
-        <Logo />
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-12">
-          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
-          <div className="mt-8">{children}</div>
-          {footer ? <p className="mt-8 text-center text-sm text-muted-foreground">{footer}</p> : null}
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden gradient-ink px-4 py-10 sm:px-6">
+      {/* Cinematic backdrop (same as the login page) */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute inset-0 grid-noise opacity-25" />
+        <div
+          className="absolute -left-32 top-[-10%] h-[34rem] w-[34rem] rounded-full bg-accent/25 blur-[140px] animate-drift"
+          style={{ transform: `translate3d(${tilt.x * -22}px, ${tilt.y * -18}px, 0)` }}
+        />
+        <div
+          className="absolute -right-24 bottom-[-15%] h-[30rem] w-[30rem] rounded-full bg-primary/25 blur-[150px] animate-drift"
+          style={{ animationDelay: "-6s", transform: `translate3d(${tilt.x * 26}px, ${tilt.y * 20}px, 0)` }}
+        />
+        <div className="absolute left-1/2 top-0 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/5 blur-[120px]" />
+        <div className="absolute inset-y-0 left-1/3 w-40 skew-x-12 bg-gradient-to-r from-transparent via-white/6 to-transparent animate-sweep" />
+        {[
+          { c: "left-[12%] top-[22%] h-24 w-24", d: "0s" },
+          { c: "left-[8%] bottom-[18%] h-16 w-16", d: "-3s" },
+          { c: "right-[14%] top-[16%] h-20 w-20", d: "-5s" },
+          { c: "right-[9%] bottom-[24%] h-28 w-28", d: "-7s" },
+        ].map((n) => (
+          <span
+            key={n.c}
+            className={cn(
+              "absolute hidden rounded-3xl border border-white/10 bg-white/5 backdrop-blur-md animate-float-slow lg:block",
+              n.c,
+            )}
+            style={{ animationDelay: n.d, transform: `translate3d(${tilt.x * 12}px, ${tilt.y * 12}px, 0)` }}
+          />
+        ))}
+        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent" />
+      </div>
+
+      <div className="relative z-10 w-full max-w-[28rem]">
+        <div className="animate-rise flex justify-center">
+          <Logo tone="light" />
         </div>
-        <p className="text-center text-xs text-muted-foreground">
-          <Link to="/" className="hover:text-foreground">← Back to gigzexchange.com</Link>
+
+        <div
+          className="animate-rise mt-7 rounded-3xl bg-background/95 p-6 shadow-[var(--shadow-lift)] ring-1 ring-white/20 backdrop-blur-xl sm:p-8"
+          style={{
+            animationDelay: "80ms",
+            transform: `perspective(1200px) rotateX(${tilt.y * -1.2}deg) rotateY(${tilt.x * 1.6}deg)`,
+            transition: "transform 350ms cubic-bezier(0.22,1,0.36,1)",
+          }}
+        >
+          <h1 className="font-display text-3xl font-bold tracking-tight">{title}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
+          <div className="mt-7">{children}</div>
+          {footer ? <p className="mt-7 text-center text-sm text-muted-foreground">{footer}</p> : null}
+        </div>
+
+        <p className="animate-rise mt-6 text-center text-xs text-ink-foreground/45" style={{ animationDelay: "160ms" }}>
+          <Link to="/" className="hover:text-ink-foreground">← Back to website</Link>
         </p>
       </div>
-      <div className="relative hidden overflow-hidden gradient-ink lg:block">
-        <div className="absolute inset-0 grid-noise opacity-40" />
-        <div className="absolute -right-20 top-24 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
-        <div className="relative flex h-full flex-col justify-center px-14">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Gigz Exchange</p>
-          <h2 className="mt-4 max-w-md text-4xl font-bold leading-tight text-ink-foreground">
-            One platform for every verification you need
-          </h2>
-          <ul className="mt-10 space-y-5">
-            {[
-              { icon: Zap, t: "Codes in under a minute", d: "Live routes monitored continuously." },
-              { icon: Globe2, t: "50+ countries", d: "Local numbers wherever you operate." },
-              { icon: ShieldCheck, t: "Automatic refunds", d: "Never pay for a failed verification." },
-            ].map((i) => (
-              <li key={i.t} className="flex gap-4">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/8 text-accent ring-1 ring-inset ring-white/10">
-                  <i.icon className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-ink-foreground">{i.t}</p>
-                  <p className="text-xs text-ink-foreground/60">{i.d}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-12 grid grid-cols-3 gap-6 border-t border-white/10 pt-8">
-            {[["10,000+", "Users"], ["1M+", "Verifications"], ["99%", "Availability"]].map(([v, l]) => (
-              <div key={l}>
-                <p className="font-display text-xl font-bold text-ink-foreground">{v}</p>
-                <p className="text-[11px] text-ink-foreground/55">{l}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
+    </main>
   );
 }
