@@ -1,18 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  Bell,
   ChevronLeft,
   LayoutDashboard,
   Menu,
-  Search,
   Wallet,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -25,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useProfile, useIsAdmin, useSignOut, initials } from "@/lib/auth";
 import { useWallet } from "@/lib/queries";
+import { GlobalSearch, NotificationBell } from "@/components/app/TopbarWidgets";
 import { ngn } from "@/lib/currency";
 
 export type NavItem = { to: string; label: string; icon: LucideIcon };
@@ -127,19 +125,13 @@ export function AppShell({
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="relative hidden max-w-md flex-1 md:block">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input placeholder="Search orders, numbers, services…" className="pl-9" />
-            </div>
+            <GlobalSearch items={items} variant={variant} />
             <div className="ml-auto flex items-center gap-2 sm:gap-3">
               <div className="hidden items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 sm:flex">
                 <Wallet className="h-4 w-4 text-accent" />
                 <span className="text-sm font-semibold">{ngn(Number(wallet?.balance ?? 0))}</span>
               </div>
-              <button className="relative grid h-10 w-10 place-items-center rounded-xl border border-border bg-card">
-                <Bell className="h-4 w-4" />
-                <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-accent" />
-              </button>
+              <NotificationBell />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className="flex items-center gap-2 rounded-xl border border-border bg-card p-1.5 pr-3">
